@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>งูยักษ์กินผลไม้ — Slither Fruit Online</title>
+  <style>
+    :root {
+      --bg-deep: #050b18;
+      --panel: rgba(10, 18, 36, 0.84);
+      --border: rgba(148, 163, 184, 0.24);
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --gold: #fbbf24;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #071122;
+      touch-action: none;
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    #recoveryBanner {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid rgba(252, 165, 165, 0.55);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      max-width: min(94vw, 680px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    #recoveryBanner.show { display: flex; }
+    #recoveryBanner button {
+      border: 0;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #fef08a;
+      color: #1e293b;
+      flex-shrink: 0;
+    }
+
+    #hudLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: none;
+    }
+    #hudLayer.active { display: block; }
+
+    .hud-top-left {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: calc(100vw - 196px);
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: rgba(9, 16, 32, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f1f5f9;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .hud-pill.gold { border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
+    .hud-pill.accent { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+
+    .hud-btn {
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      border-radius: 11px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .hud-btn:active { transform: scale(0.95); }
+
+    #leaderboard {
+      position: fixed;
+      top: 118px;
+      left: 12px;
+      width: 214px;
+      max-height: 248px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      border-radius: 15px;
+      pointer-events: auto;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    }
+    .lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde68a;
+      margin-bottom: 5px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 6px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(2, 6, 23, 0.46);
+      color: #e2e8f0;
+      margin-bottom: 2px;
+    }
+    .lb-row.me {
+      background: rgba(16, 185, 129, 0.28);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+    }
+    .lb-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lb-val { color: #7dd3fc; font-variant-numeric: tabular-nums; }
+
+    #minimapBox {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 162px;
+      height: 162px;
+      border-radius: 16px;
+      padding: 6px;
+      pointer-events: none;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    }
+    #minimap {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 11px;
+    }
+
+    #alertsStack {
+      position: fixed;
+      top: 182px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 25;
+      max-width: min(72vw, 320px);
+    }
+
+    .alert-banner {
+      display: none;
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      animation: pulseAlert 1.1s ease-in-out infinite alternate;
+    }
+    .alert-banner.show { display: block; }
+    .alert-banner.pig-warn {
+      color: #fef08a;
+      background: rgba(120, 53, 15, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.72);
+    }
+    .alert-banner.weather {
+      color: #fef9c3;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid rgba(254, 240, 138, 0.65);
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    #statusBar {
+      position: fixed;
+      bottom: 104px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .status-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(9, 16, 32, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    #joystickZone {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 124px;
+      height: 124px;
+      margin-left: -62px;
+      margin-top: -62px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 2px solid rgba(110, 231, 183, 0.55);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.88);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 15;
+    }
+    #joystickZone.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+    #joystickKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #6ee7b7, #059669);
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.48);
+      pointer-events: none;
+    }
+
+    #boostBtn {
+      position: fixed;
+      bottom: 28px;
+      right: 22px;
+      min-width: 132px;
+      height: 68px;
+      padding: 8px 14px 10px;
+      border-radius: 20px;
+      border: 2px solid rgba(253, 224, 71, 0.78);
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: none;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(234, 88, 12, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+    }
+    #boostBtn.active {
+      transform: scale(0.95);
+      box-shadow: 0 0 28px rgba(253, 224, 71, 0.88);
+    }
+    #boostBtn.depleted {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      border-color: rgba(248, 113, 113, 0.72);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+      color: #fca5a5;
+    }
+    #boostTopRow {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    #boostMeterTrack {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+    #boostMeterFill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fef08a, #4ade80);
+      transition: width 0.08s linear, background 0.15s ease;
+    }
+    #boostBtn.depleted #boostMeterFill {
+      background: linear-gradient(90deg, #ef4444, #f97316);
+    }
+    #boostSub { font-size: 11px; opacity: 0.98; font-variant-numeric: tabular-nums; }
+
+    #lobbyOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.16), rgba(3, 7, 18, 0.88));
+      overflow-y: auto;
+    }
+    #lobbyOverlay.hidden { display: none; }
+
+    .lobby-card {
+      width: min(760px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px;
+      border-radius: 24px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .lobby-title {
+      margin: 0;
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 950;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #6ee7b7, #38bdf8, #fde047);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(2, 6, 23, 0.72);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+    .input-box:focus { border-color: #34d399; }
+
+    .seg-group {
+      display: inline-flex;
+      border-radius: 12px;
+      padding: 3px;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      gap: 3px;
+    }
+    .seg-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #cbd5e1;
+      background: transparent;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 20px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 14px 34px rgba(16, 185, 129, 0.4);
+    }
+    .btn-secondary {
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #skinModal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(2, 6, 23, 0.85);
+    }
+    #skinModal.open { display: flex; }
+
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .skin-card {
+      border-radius: 16px;
+      padding: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .skin-card:hover { transform: translateY(-2px); }
+    .skin-card.selected {
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35);
+    }
+    .skin-preview {
+      width: 100%;
+      height: 82px;
+      display: block;
+      border-radius: 11px;
+      background: #061021;
+      margin-bottom: 7px;
+    }
+
+    #deathToast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+      display: none;
+      text-align: center;
+      padding: 20px 26px;
+      border-radius: 22px;
+      max-width: 90vw;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+    }
+    #deathToast.show { display: block; }
+
+    @media (max-width: 640px) {
+      #leaderboard {
+        width: 164px;
+        top: 134px;
+        left: 8px;
+        max-height: 185px;
+      }
+      #minimapBox {
+        width: 122px;
+        height: 122px;
+        top: 8px;
+        right: 8px;
+      }
+      #alertsStack { top: 136px; right: 8px; font-size: 10px; }
+      #joystickZone { width: 104px; height: 104px; margin-left: -52px; margin-top: -52px; }
+      #boostBtn { min-width: 108px; height: 58px; right: 14px; bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="recoveryBanner" role="status">
+    <span id="recoveryText">ตรวจพบข้อจำกัดของสภาพแวดล้อม</span>
+    <button id="recoveryReloadBtn" type="button">รีเซ็ต/โหลดใหม่</button>
+  </div>
+
+  <div id="hudLayer">
+    <div class="hud-top-left">
+      <div class="hud-pill accent">คะแนน: <span id="hudScore">0</span></div>
+      <div class="hud-pill">ยาว: <span id="hudLen">14</span></div>
+      <div class="hud-pill" id="hudStaminaPill">⚡ สเตมิน่า: <span id="hudStamina">100%</span></div>
+      <div class="hud-pill gold">👑 TOP 1: <span id="hudTop1">- (0)</span></div>
+      <div class="hud-pill"><span id="hudFpsLive">FPS: 120</span></div>
+      <div class="hud-pill">ออนไลน์: <span id="hudAlive">1</span>/100</div>
+      <div class="hud-pill" id="hudRoom">ห้อง: MAIN</div>
+      <button id="hudQualBtn" class="hud-btn" type="button">ภาพ: MED</button>
+      <button id="hudLobbyBtn" class="hud-btn" type="button">ล็อบบี้</button>
+    </div>
+
+    <div id="leaderboard" class="glass">
+      <div class="lb-head">
+        <span>🏅 อันดับผู้เล่น</span>
+        <span id="lbMyRank" style="color:#6ee7b7">#-</span>
+      </div>
+      <div id="leaderboardList"></div>
+    </div>
+
+    <div id="minimapBox" class="glass">
+      <canvas id="minimap" width="288" height="288"></canvas>
+    </div>
+
+    <div id="alertsStack">
+      <div id="pigWarnBanner" class="alert-banner pig-warn"></div>
+      <div id="weatherBanner" class="alert-banner weather"></div>
+    </div>
+
+    <div id="statusBar"></div>
+
+    <div id="joystickZone" aria-label="จอยสติ๊กอิสระ">
+      <div id="joystickKnob"></div>
+    </div>
+
+    <button id="boostBtn" type="button" aria-label="บูสต์และสเตมิน่า">
+      <div id="boostTopRow">
+        <span>⚡ บูสต์</span>
+        <span id="boostSub">100%</span>
+      </div>
+      <div id="boostMeterTrack">
+        <div id="boostMeterFill"></div>
+      </div>
+    </button>
+  </div>
+
+  <div id="lobbyOverlay">
+    <div class="lobby-card glass">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <h1 class="lobby-title">🐍 งูยักษ์กินผลไม้ — Slither Fruit Online</h1>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+            แมพ 4600×4600 • สกินฟรี 0–10 • หมูทอง ~2 ตัวทุก 2 นาที (บัฟใหญ่ 3 เท่า) • ลิงก์ห้องถาวรไม่มีวันหมดอายุ
+          </div>
+        </div>
+        <button id="openSkinBtn" class="btn-secondary" type="button">
+          🎨 เลือกสกิน (<span id="selectedSkinLabel">0: งูเปล่า</span>)
+        </button>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:5px;">ชื่อผู้เล่น</label>
+          <input id="nameInput" class="input-box" type="text" maxlength="16" placeholder="ใส่ชื่อของคุณ..." />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:5px;">รหัสห้องถาวร (#room=)</label>
+          <div style="display:flex;gap:6px;">
+            <input id="roomInput" class="input-box" type="text" maxlength="14" value="MAIN" />
+            <button id="copyRoomLinkBtn" class="btn-secondary" type="button" title="คัดลอกลิงก์ถาวร">คัดลอก</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="hud-pill accent">⚡ สูงสุด 120 FPS (ฟิสิกส์ 60Hz คงที่)</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:800;color:#cbd5e1;">คุณภาพภาพ:</span>
+          <div class="seg-group">
+            <button class="seg-btn" data-qual="low" type="button">Low</button>
+            <button class="seg-btn active" data-qual="medium" type="button">Medium</button>
+            <button class="seg-btn" data-qual="high" type="button">High</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <button id="playBtn" class="btn-primary" type="button">▶ เข้าเล่นทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="skinModal" role="dialog" aria-modal="true" aria-label="เลือกสกินงู">
+    <div class="lobby-card glass" style="max-width:860px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <h2 style="margin:0;font-size:20px;font-weight:950;color:#fde68a;">🎨 เลือกสกินงู (ฟรีทั้งหมด 0–10)</h2>
+          <div style="font-size:12px;color:var(--muted);">เริ่มต้นด้วยงูเปล่า (0) แลบลิ้นสีแดงแฉกเวลากิน • สกิน 1–10 มีออร่าและหน้ามังกร</div>
+        </div>
+        <button id="closeSkinBtn" class="btn-secondary" type="button">ปิด</button>
+      </div>
+      <div id="skinGrid" class="skin-grid"></div>
+    </div>
+  </div>
+
+  <div id="deathToast" class="glass">
+    <div style="font-size:22px;font-weight:950;color:#fca5a5;">💀 คุณแพ้แล้ว!</div>
+    <div id="deathReason" style="font-size:13px;color:#e2e8f0;margin-top:6px;"></div>
+    <div id="deathStats" style="font-size:12px;color:#fde68a;margin-top:4px;"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
+      <button id="respawnBtn" class="btn-primary" style="width:auto;padding:10px 20px;" type="button">เล่นอีกครั้ง</button>
+      <button id="backLobbyBtn" class="btn-secondary" type="button">กลับล็อบบี้</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. SANDBOX-SAFE STORAGE, AUDIO, BROADCAST & ERROR GUARDS
+      // =========================================================================
+      const recoveryBanner = document.getElementById('recoveryBanner');
+      const recoveryText = document.getElementById('recoveryText');
+      let recoveryTimer = null;
+
+      function showRecovery(msg) {
+        try {
+          recoveryText.textContent = String(msg || 'ตรวจพบข้อจำกัดของสภาพแวดล้อม');
+          recoveryBanner.classList.add('show');
+          if (recoveryTimer) clearTimeout(recoveryTimer);
+          recoveryTimer = setTimeout(function () {
+            recoveryBanner.classList.remove('show');
+          }, 4200);
+        } catch (_e) {}
+      }
+
+      document.getElementById('recoveryReloadBtn').addEventListener('click', function () {
+        try {
+          window.location.reload();
+        } catch (_e) {
+          resetWorld();
+        }
+      });
+
+      window.addEventListener('error', function (ev) {
+        showRecovery('กันบั๊กอัตโนมัติ: ' + (ev && ev.message ? ev.message : 'runtime error'));
+      });
+      window.addEventListener('unhandledrejection', function () {
+        showRecovery('กันบั๊ก Promise อัตโนมัติ');
+      });
+
+      const memStore = Object.create(null);
+      function safeGetItem(key, fallback) {
+        try {
+          if (window.localStorage) {
+            const v = window.localStorage.getItem(key);
+            if (v !== null) return v;
+          }
+        } catch (_e) {}
+        return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : fallback;
+      }
+      function safeSetItem(key, value) {
+        try {
+          memStore[key] = String(value);
+          if (window.localStorage) window.localStorage.setItem(key, String(value));
+        } catch (_e) {}
+      }
+
+      let audioCtx = null;
+      function playTone(freq, duration, type, gainVal) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.value = freq;
+          gain.gain.value = gainVal || 0.04;
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_e) {}
+      }
+
+      function sanitizeRoomCode(raw) {
+        const cleaned = String(raw || 'MAIN').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 14);
+        return cleaned || 'MAIN';
+      }
+      function readRoomFromHash() {
+        try {
+          const h = String(window.location.hash || '');
+          const m = h.match(/room=([A-Za-z0-9_-]{1,14})/);
+          if (m && m[1]) return sanitizeRoomCode(m[1]);
+        } catch (_e) {}
+        return sanitizeRoomCode(safeGetItem('slither_room', 'MAIN'));
+      }
+      function writeRoomToHash(code) {
+        const clean = sanitizeRoomCode(code);
+        safeSetItem('slither_room', clean);
+        try {
+          window.location.hash = 'room=' + clean;
+        } catch (_e) {}
+        return clean;
+      }
+
+      let roomChannel = null;
+      let lastBroadcastAt = 0;
+      const peerPresence = new Map();
+      function initRoomChannel(code) {
+        try {
+          if (roomChannel && typeof roomChannel.close === 'function') roomChannel.close();
+          roomChannel = null;
+          if (typeof window.BroadcastChannel === 'function') {
+            roomChannel = new window.BroadcastChannel('slither_fruit_room_' + code);
+            roomChannel.onmessage = function (ev) {
+              const d = ev && ev.data;
+              if (!d || !d.id) return;
+              peerPresence.set(d.id, {
+                name: String(d.name || 'ผู้เล่น').slice(0, 16),
+                score: Number(d.score) || 0,
+                ts: performance.now()
+              });
+            };
+          }
+        } catch (_e) {
+          roomChannel = null;
+        }
+      }
+
+      // =========================================================================
+      // 2. CONSTANTS, SKINS (0 BARE + 10 FREE AURA/DRAGON SKINS) & SETTINGS
+      // =========================================================================
+      const ARENA_SIZE = 4600;
+      const HALF_ARENA = ARENA_SIZE / 2;
+      const FIXED_DT = 1 / 60;
+      const MAX_ROOM_SLOTS = 100;
+      const BOT_COUNT = 30;
+      const BASE_SNAKE_RADIUS = 10.6;
+      const GROWTH_SCALE = 0.4;
+
+      // Golden Pig timing: ~2 pigs every 2 minutes (120s), warn 12s before spawn, stay 60s
+      const PIG_CYCLE_PERIOD = 120;
+      const PIG_WARN_LEAD = 12;
+      const PIG_LIFETIME = 60;
+
+      // Lightning weather timing: every 2 minutes (120s) cycle, lasts 60s when active
+      const LIGHTNING_CYCLE_PERIOD = 120;
+      const LIGHTNING_DURATION = 60;
+      const LIGHTNING_WARN_LEAD = 10;
+
+      const SKINS = [
+        { id: 0, name: 'งูเปล่า', aura: null, body: '#64748b', belly: '#94a3b8', horn: null, whisker: false, fur: false, desc: 'ไม่มีสกิน/ออร่า • หน้าเรียบ ตาธรรมดา • แลบลิ้นแดงแฉกเวลากิน' },
+        { id: 1, name: 'มังกรมรกต', aura: '#10b981', body: '#059669', belly: '#6ee7b7', horn: '#34d399', whisker: true, fur: false, desc: 'ออร่าเขียวมรกต • หน้ามังกรมีเขาเรืองแสงและหนวดยาว' },
+        { id: 2, name: 'มังกรเพลิง', aura: '#f97316', body: '#dc2626', belly: '#fde047', horn: '#fb923c', whisker: true, fur: false, desc: 'ออร่าไฟแดงส้ม • ตาดุ เขี้ยวคม และเขาไฟคู่' },
+        { id: 3, name: 'มังกรน้ำแข็ง', aura: '#38bdf8', body: '#0284c7', belly: '#e0f2fe', horn: '#7dd3fc', whisker: true, fur: false, desc: 'ออร่าคริสตัลฟ้า • หน้ามังกรเกล็ดน้ำแข็งและหนวดประกาย' },
+        { id: 4, name: 'มังกรสายฟ้า', aura: '#facc15', body: '#eab308', belly: '#fef9c3', horn: '#fef08a', whisker: true, fur: false, desc: 'ออร่าสายฟ้าทอง • ตาเรืองแสงและเขาโค้งพลังงาน' },
+        { id: 5, name: 'มังกรอวกาศ', aura: '#a855f7', body: '#6d28d9', belly: '#e9d5ff', horn: '#c084fc', whisker: true, fur: false, desc: 'ออร่าเนบิวลาม่วง • หน้ามังกรกาแล็กซีและหนวดดาว' },
+        { id: 6, name: 'มังกรซากุระ', aura: '#f472b6', body: '#db2777', belly: '#fce7f3', horn: '#f9a8d4', whisker: true, fur: false, desc: 'ออร่าชมพูละมุน • ตากลมโตประกายและเขากิ่งไม้' },
+        { id: 7, name: 'มังกรทองคำ', aura: '#fbbf24', body: '#d97706', belly: '#fef3c7', horn: '#fde68a', whisker: true, fur: true, desc: 'ออร่าราชันทอง • ขนแผงคอฟูทองและเขามงกุฎ' },
+        { id: 8, name: 'มังกรเงา', aura: '#818cf8', body: '#1e1b4b', belly: '#4338ca', horn: '#a5b4fc', whisker: true, fur: true, desc: 'ออร่าเงาเรืองแสง • ขนฟูเข้ม ตาแดงประกายและเขาคม' },
+        { id: 9, name: 'มังกรหยกขาว', aura: '#2dd4bf', body: '#e2e8f0', belly: '#ccfbf1', horn: '#5eead4', whisker: true, fur: true, desc: 'ออร่าหยกขาวบริสุทธิ์ • ขนฟูนุ่มและหนวดหยก' },
+        { id: 10, name: 'มังกรสุริยัน', aura: '#fb7185', body: '#be123c', belly: '#fed7aa', horn: '#fda4af', whisker: true, fur: true, desc: 'ออร่าสุริยันแดงทอง • ขนแผงคอเปลวเพลิงและเขาสง่า' }
+      ];
+
+      const BIG_FRUITS = [
+        { emoji: '🍍', label: 'สับปะรดยักษ์', score: 26, radius: 19, color: '#facc15' },
+        { emoji: '🍉', label: 'แตงโมยักษ์', score: 34, radius: 22, color: '#4ade80' },
+        { emoji: '🥥', label: 'มะพร้าวยักษ์', score: 22, radius: 18, color: '#f8fafc' }
+      ];
+
+      const SMALL_FRUITS = ['🍓', '🍒', '🍊', '🍎', '🍇', '🍑', '🥝', '🍋'];
+
+      const settings = {
+        name: (safeGetItem('slither_name', '') || ('ผู้เล่น' + Math.floor(10 + Math.random() * 89))).slice(0, 16),
+        roomCode: readRoomFromHash(),
+        skinId: clampInt(Number(safeGetItem('slither_skin', '0')), 0, SKINS.length - 1, 0),
+        quality: ['low', 'medium', 'high'].indexOf(safeGetItem('slither_quality', 'medium')) >= 0
+          ? safeGetItem('slither_quality', 'medium')
+          : 'medium'
+      };
+
+      initRoomChannel(settings.roomCode);
+
+      function clamp(v, min, max) { return v < min ? min : (v > max ? max : v); }
+      function clampInt(v, min, max, fallback) {
+        if (!Number.isFinite(v)) return fallback;
+        return Math.max(min, Math.min(max, Math.round(v)));
+      }
+      function randRange(min, max) { return min + Math.random() * (max - min); }
+      function wrapAngleDiff(target, current) {
+        let d = (target - current) % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      // =========================================================================
+      // 3. CANVAS & CACHED OFF-SCREEN SPRITES / GRID
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const minimapCanvas = document.getElementById('minimap');
+      const mmCtx = minimapCanvas.getContext('2d');
+
+      let viewW = 1280;
+      let viewH = 720;
+      let dpr = 1;
+      let gridTile = null;
+
+      function buildGridTile() {
+        try {
+          const tile = document.createElement('canvas');
+          tile.width = 160;
+          tile.height = 160;
+          const tg = tile.getContext('2d');
+          tg.fillStyle = '#071122';
+          tg.fillRect(0, 0, 160, 160);
+          tg.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          tg.lineWidth = 1;
+          tg.beginPath();
+          for (let i = 0; i <= 160; i += 40) {
+            tg.moveTo(i + 0.5, 0);
+            tg.lineTo(i + 0.5, 160);
+            tg.moveTo(0, i + 0.5);
+            tg.lineTo(160, i + 0.5);
+          }
+          tg.stroke();
+          tg.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          tg.beginPath();
+          tg.arc(80, 80, 1.5, 0, Math.PI * 2);
+          tg.fill();
+          gridTile = ctx.createPattern(tile, 'repeat');
+        } catch (_e) {
+          gridTile = null;
+        }
+      }
+
+      function resizeCanvas() {
+        try {
+          const rect = canvas.getBoundingClientRect();
+          const w = Math.max(300, Math.round(rect.width || window.innerWidth || 1280));
+          const h = Math.max(150, Math.round(rect.height || window.innerHeight || 720));
+          const maxDpr = settings.quality === 'high' ? 2.0 : (settings.quality === 'medium' ? 1.5 : 1.0);
+          dpr = Math.min(maxDpr, Math.max(1, window.devicePixelRatio || 1));
+          viewW = w;
+          viewH = h;
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (!gridTile) buildGridTile();
+        } catch (_e) {}
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      if (typeof window.ResizeObserver === 'function') {
+        try {
+          const ro = new window.ResizeObserver(resizeCanvas);
+          ro.observe(canvas);
+        } catch (_e) {}
+      }
+
+      // =========================================================================
+      // 4. GAME WORLD STATE
+      // =========================================================================
+      const state = {
+        running: false,
+        simTime: 0,
+        camera: { x: 0, y: 0, zoom: 1 },
+        snakes: [],
+        fruits: [],
+        pigs: [],
+        pendingPigSpawns: [], // Pre-spawn warning markers on map & minimap
+        trails: [],
+        particles: [],
+        lightningTargets: [], // Pulsing ground & minimap target circles before strike
+        lightningBolts: [],
+        impactRings: [],
+        flashAlpha: 0,
+        // Golden Pig 2-minute cycle
+        pigCycleTimer: 0,
+        pigWarnShown: false,
+        // Weather: Lightning every 2 min for 60s + Tornado cycle
+        weatherCycleTimer: 0,
+        weatherType: 'none', // 'none' | 'lightning' | 'tornado'
+        weatherRemaining: 0,
+        lightningStrikeTimer: 1.8,
+        tornado: { x: 0, y: 0, angle: 0, radius: 190 },
+        trailSpawnTimer: 0,
+        lastMinimapDraw: 0,
+        lastLeaderboardDraw: 0
+      };
+
+      function createSnake(id, name, skinId, isBot, x, y) {
+        const angle = randRange(-Math.PI, Math.PI);
+        const segCount = 14;
+        const segments = [];
+        const prevSegments = [];
+        for (let i = 0; i < segCount; i++) {
+          const sx = x - Math.cos(angle) * i * 7.5;
+          const sy = y - Math.sin(angle) * i * 7.5;
+          segments.push({ x: sx, y: sy });
+          prevSegments.push({ x: sx, y: sy });
+        }
+        return {
+          id: id,
+          name: name,
+          skinId: skinId,
+          isBot: isBot,
+          alive: true,
+          x: x,
+          y: y,
+          prevX: x,
+          prevY: y,
+          angle: angle,
+          targetAngle: angle,
+          speed: 172,
+          score: 0,
+          targetSegments: segCount,
+          segments: segments,
+          prevSegments: prevSegments,
+          stamina: 100,
+          staminaDepleted: false,
+          boosting: false,
+          pigBuffTimer: 0, // 50s buff: 3x scale + speed boost
+          slowTimer: 0,
+          tongueTimer: 0,
+          deathReason: '',
+          botThinkTimer: randRange(0.1, 0.4),
+          botWanderAngle: angle
+        };
+      }
+
+      function getSnakeRadius(sn) {
+        const growthBonus = Math.min(24, Math.pow(Math.max(0, sn.score), 0.34) * 0.62 * GROWTH_SCALE);
+        const pigMult = sn.pigBuffTimer > 0 ? 3.0 : 1.0; // 3x larger buff
+        return (BASE_SNAKE_RADIUS + growthBonus) * pigMult;
+      }
+
+      function spawnFruit(x, y, specialType, value) {
+        if (specialType) {
+          const def = specialType;
+          state.fruits.push({
+            x: clamp(x, -HALF_ARENA + 40, HALF_ARENA - 40),
+            y: clamp(y, -HALF_ARENA + 40, HALF_ARENA - 40),
+            emoji: def.emoji,
+            score: value || def.score,
+            radius: def.radius,
+            color: def.color,
+            isBig: true,
+            pulse: randRange(0, Math.PI * 2)
+          });
+        } else {
+          const emoji = SMALL_FRUITS[Math.floor(Math.random() * SMALL_FRUITS.length)];
+          const sc = value || randRange(3, 9);
+          state.fruits.push({
+            x: x != null ? clamp(x, -HALF_ARENA + 30, HALF_ARENA - 30) : randRange(-HALF_ARENA + 70, HALF_ARENA - 70),
+            y: y != null ? clamp(y, -HALF_ARENA + 30, HALF_ARENA - 30) : randRange(-HALF_ARENA + 70, HALF_ARENA - 70),
+            emoji: emoji,
+            score: sc,
+            radius: 10 + (sc / 9) * 4,
+            color: '#34d399',
+            isBig: false,
+            pulse: randRange(0, Math.PI * 2)
+          });
+        }
+      }
+
+      function scheduleGoldenPigWarning(count) {
+        const targetCount = count || 2;
+        for (let i = 0; i < targetCount; i++) {
+          if (state.pigs.length + state.pendingPigSpawns.length >= 4) break;
+          state.pendingPigSpawns.push({
+            x: randRange(-HALF_ARENA + 280, HALF_ARENA - 280),
+            y: randRange(-HALF_ARENA + 280, HALF_ARENA - 280),
+            timer: 6.0,
+            maxTimer: 6.0
+          });
+        }
+      }
+
+      function spawnGoldenPigAt(x, y) {
+        state.pigs.push({
+          id: 'pig_' + Math.random().toString(36).slice(2, 8),
+          x: clamp(x, -HALF_ARENA + 120, HALF_ARENA - 120),
+          y: clamp(y, -HALF_ARENA + 120, HALF_ARENA - 120),
+          angle: randRange(-Math.PI, Math.PI),
+          life: PIG_LIFETIME, // 60s lifetime then despawn
+          radius: 28,
+          stride: randRange(0, Math.PI * 2),
+          turnTimer: randRange(0.5, 1.8)
+        });
+      }
+
+      function spawnAuraTrails(count) {
+        for (let i = 0; i < count; i++) {
+          if (state.trails.length >= 28) break;
+          const kind = Math.random() < 0.5 ? 'fire' : 'ice';
+          const cx = randRange(-HALF_ARENA + 260, HALF_ARENA - 260);
+          const cy = randRange(-HALF_ARENA + 260, HALF_ARENA - 260);
+          const baseAngle = randRange(-Math.PI, Math.PI);
+          for (let k = 0; k < 5; k++) {
+            state.trails.push({
+              kind: kind,
+              x: clamp(cx + Math.cos(baseAngle) * k * 24, -HALF_ARENA + 60, HALF_ARENA - 60),
+              y: clamp(cy + Math.sin(baseAngle) * k * 24, -HALF_ARENA + 60, HALF_ARENA - 60),
+              radius: 20,
+              life: 24 + randRange(0, 10)
+            });
+          }
+        }
+      }
+
+      function buildJaggedBolt(topX, topY, groundX, groundY, depth) {
+        const segs = [];
+        const steps = depth || 12;
+        let prevX = topX;
+        let prevY = topY;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const jitter = i === steps ? 0 : (1 - t) * 44;
+          const nx = lerp(topX, groundX, t) + randRange(-jitter, jitter);
+          const ny = lerp(topY, groundY, t) + randRange(-jitter * 0.25, jitter * 0.25);
+          segs.push({ x1: prevX, y1: prevY, x2: nx, y2: ny, width: lerp(8, 2.2, t) });
+          prevX = nx;
+          prevY = ny;
+        }
+        const branches = [];
+        for (let b = 0; b < 3; b++) {
+          const idx = Math.floor(randRange(2, steps - 3));
+          const origin = segs[idx];
+          const bx = origin.x2 + randRange(-120, 120);
+          const by = origin.y2 + randRange(45, 145);
+          branches.push({ x1: origin.x2, y1: origin.y2, x2: bx, y2: by });
+        }
+        return { segs: segs, branches: branches, life: 0.48, maxLife: 0.48, x: groundX, y: groundY };
+      }
+
+      function resetWorld() {
+        state.simTime = 0;
+        state.snakes = [];
+        state.fruits = [];
+        state.pigs = [];
+        state.pendingPigSpawns = [];
+        state.trails = [];
+        state.particles = [];
+        state.lightningTargets = [];
+        state.lightningBolts = [];
+        state.impactRings = [];
+        state.flashAlpha = 0;
+        state.pigCycleTimer = 0;
+        state.pigWarnShown = false;
+        state.weatherCycleTimer = 0;
+        state.weatherType = 'none';
+        state.weatherRemaining = 0;
+        state.lightningStrikeTimer = 1.6;
+        state.trailSpawnTimer = 0;
+        state.tornado = { x: 0, y: 0, angle: 0, radius: 190 };
+
+        const player = createSnake('player', settings.name, settings.skinId, false, 0, 0);
+        state.snakes.push(player);
+        state.camera.x = 0;
+        state.camera.y = 0;
+
+        for (let i = 0; i < BOT_COUNT; i++) {
+          const skinId = (i % (SKINS.length - 1)) + 1;
+          const bx = randRange(-HALF_ARENA + 220, HALF_ARENA - 220);
+          const by = randRange(-HALF_ARENA + 220, HALF_ARENA - 220);
+          state.snakes.push(createSnake('bot_' + i, 'บอท #' + (i + 1), skinId, true, bx, by));
+        }
+
+        for (let i = 0; i < 240; i++) spawnFruit();
+        for (let i = 0; i < 16; i++) {
+          const def = BIG_FRUITS[i % BIG_FRUITS.length];
+          spawnFruit(randRange(-HALF_ARENA + 200, HALF_ARENA - 200), randRange(-HALF_ARENA + 200, HALF_ARENA - 200), def);
+        }
+
+        // Initial ~2 Golden Pigs + Fire/Ice aura trails
+        spawnGoldenPigAt(randRange(-900, 900), randRange(-900, 900));
+        spawnGoldenPigAt(randRange(-900, 900), randRange(-900, 900));
+        spawnAuraTrails(10);
+      }
+
+      function getPlayerSnake() {
+        for (let i = 0; i < state.snakes.length; i++) {
+          if (state.snakes[i].id === 'player') return state.snakes[i];
+        }
+        return null;
+      }
+
+      // =========================================================================
+      // 5. INPUTS (FREE-FLOATING DYNAMIC JOYSTICK, MOUSE, KEYBOARD, BOOST)
+      // =========================================================================
+      const input = {
+        pointerActive: false,
+        pointerId: null,
+        joyOriginX: 0,
+        joyOriginY: 0,
+        joyDx: 0,
+        joyDy: 0,
+        steerAngle: null,
+        keys: Object.create(null),
+        boostHeld: false
+      };
+
+      const joyZone = document.getElementById('joystickZone');
+      const joyKnob = document.getElementById('joystickKnob');
+      const boostBtn = document.getElementById('boostBtn');
+
+      function updateJoystickVisual(active, ox, oy, dx, dy) {
+        try {
+          if (!active) {
+            joyZone.classList.remove('active');
+            joyKnob.style.transform = 'translate(0px, 0px)';
+            return;
+          }
+          joyZone.style.left = ox + 'px';
+          joyZone.style.top = oy + 'px';
+          joyZone.classList.add('active');
+          const maxR = 40;
+          const dist = Math.hypot(dx, dy);
+          const clampedDist = Math.min(maxR, dist);
+          const ang = Math.atan2(dy, dx);
+          const kx = Math.cos(ang) * clampedDist;
+          const ky = Math.sin(ang) * clampedDist;
+          joyKnob.style.transform = 'translate(' + kx.toFixed(1) + 'px,' + ky.toFixed(1) + 'px)';
+        } catch (_e) {}
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        if (!state.running) return;
+        input.pointerActive = true;
+        input.pointerId = e.pointerId;
+        input.joyOriginX = e.clientX;
+        input.joyOriginY = e.clientY;
+        input.joyDx = 0;
+        input.joyDy = 0;
+        updateJoystickVisual(true, e.clientX, e.clientY, 0, 0);
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (!input.pointerActive || e.pointerId !== input.pointerId) return;
+        const dx = e.clientX - input.joyOriginX;
+        const dy = e.clientY - input.joyOriginY;
+        input.joyDx = dx;
+        input.joyDy = dy;
+        if (Math.hypot(dx, dy) > 8) {
+          input.steerAngle = Math.atan2(dy, dx);
+        }
+        updateJoystickVisual(true, input.joyOriginX, input.joyOriginY, dx, dy);
+      });
+
+      function releasePointer(e) {
+        if (e && input.pointerId !== null && e.pointerId !== input.pointerId) return;
+        input.pointerActive = false;
+        input.pointerId = null;
+        input.joyDx = 0;
+        input.joyDy = 0;
+        updateJoystickVisual(false, 0, 0, 0, 0);
+      }
+      window.addEventListener('pointerup', releasePointer);
+      window.addEventListener('pointercancel', releasePointer);
+      window.addEventListener('blur', function () {
+        releasePointer(null);
+        input.boostHeld = false;
+        input.keys = Object.create(null);
+      });
+
+      boostBtn.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        input.boostHeld = true;
+      });
+      window.addEventListener('pointerup', function () { input.boostHeld = false; });
+      window.addEventListener('pointercancel', function () { input.boostHeld = false; });
+
+      window.addEventListener('keydown', function (e) {
+        const k = e.key.toLowerCase();
+        input.keys[k] = true;
+        if (k === ' ' || k === 'shift') input.boostHeld = true;
+      });
+      window.addEventListener('keyup', function (e) {
+        const k = e.key.toLowerCase();
+        input.keys[k] = false;
+        if (k === ' ' || k === 'shift') input.boostHeld = false;
+      });
+
+      // =========================================================================
+      // 6. FIXED-TIMESTEP 60Hz SIMULATION
+      // =========================================================================
+      function killSnake(sn, reason) {
+        if (!sn || !sn.alive) return;
+        sn.alive = false;
+        sn.deathReason = reason || 'ถูกกำจัด';
+
+        const dropCount = Math.min(26, Math.max(5, Math.floor(sn.segments.length / 2)));
+        for (let i = 0; i < dropCount; i++) {
+          const seg = sn.segments[Math.floor((i / dropCount) * sn.segments.length)] || { x: sn.x, y: sn.y };
+          const isBig = i % 6 === 0;
+          spawnFruit(
+            seg.x + randRange(-24, 24),
+            seg.y + randRange(-24, 24),
+            isBig ? BIG_FRUITS[i % BIG_FRUITS.length] : null,
+            isBig ? 24 : 8
+          );
+        }
+
+        for (let p = 0; p < 18; p++) {
+          const a = randRange(0, Math.PI * 2);
+          const spd = randRange(40, 210);
+          state.particles.push({
+            x: sn.x, y: sn.y,
+            vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+            life: randRange(0.4, 0.9),
+            color: SKINS[sn.skinId] ? SKINS[sn.skinId].body : '#f87171'
+          });
+        }
+
+        if (sn.id === 'player') {
+          playTone(170, 0.35, 'sawtooth', 0.06);
+          document.getElementById('deathReason').textContent = 'สาเหตุ: ' + sn.deathReason;
+          document.getElementById('deathStats').textContent = 'คะแนนสูงสุดรอบนี้: ' + Math.floor(sn.score) + ' • ความยาว: ' + sn.segments.length;
+          document.getElementById('deathToast').classList.add('show');
+        } else {
+          setTimeout(function () {
+            if (!state.running) return;
+            const idx = state.snakes.findIndex(function (s) { return s.id === sn.id; });
+            if (idx >= 0) {
+              const skinId = (idx % (SKINS.length - 1)) + 1;
+              state.snakes[idx] = createSnake(
+                sn.id,
+                sn.name,
+                skinId,
+                true,
+                randRange(-HALF_ARENA + 240, HALF_ARENA - 240),
+                randRange(-HALF_ARENA + 240, HALF_ARENA - 240)
+              );
+            }
+          }, 2600);
+        }
+      }
+
+      function stepSimulation(dt) {
+        state.simTime += dt;
+
+        while (state.fruits.length < 220) spawnFruit();
+
+        // Golden Pig 2-minute cycle with pre-spawn warning
+        state.pigCycleTimer += dt;
+        const pigCyclePos = state.pigCycleTimer % PIG_CYCLE_PERIOD;
+        if (pigCyclePos >= PIG_CYCLE_PERIOD - PIG_WARN_LEAD && state.pendingPigSpawns.length === 0 && state.pigs.length < 2) {
+          scheduleGoldenPigWarning(2);
+        }
+        if (state.pigCycleTimer >= PIG_CYCLE_PERIOD) {
+          state.pigCycleTimer = 0;
+          if (state.pendingPigSpawns.length === 0) scheduleGoldenPigWarning(2);
+        }
+
+        for (let i = state.pendingPigSpawns.length - 1; i >= 0; i--) {
+          const pw = state.pendingPigSpawns[i];
+          pw.timer -= dt;
+          if (pw.timer <= 0) {
+            spawnGoldenPigAt(pw.x, pw.y);
+            state.pendingPigSpawns.splice(i, 1);
+          }
+        }
+
+        // Fire & Ice aura trails refresh every 2 minutes
+        state.trailSpawnTimer += dt;
+        if (state.trailSpawnTimer >= 120) {
+          state.trailSpawnTimer = 0;
+          spawnAuraTrails(10);
+        }
+
+        // Weather cycle: Lightning every 2 min (120s) for 60s, followed by Tornado
+        const fullWeatherPeriod = LIGHTNING_CYCLE_PERIOD + LIGHTNING_DURATION + 60;
+        state.weatherCycleTimer += dt;
+        const wPos = state.weatherCycleTimer % fullWeatherPeriod;
+        if (wPos >= LIGHTNING_CYCLE_PERIOD && wPos < LIGHTNING_CYCLE_PERIOD + LIGHTNING_DURATION) {
+          state.weatherType = 'lightning';
+          state.weatherRemaining = (LIGHTNING_CYCLE_PERIOD + LIGHTNING_DURATION) - wPos;
+        } else if (wPos >= LIGHTNING_CYCLE_PERIOD + LIGHTNING_DURATION) {
+          state.weatherType = 'tornado';
+          state.weatherRemaining = fullWeatherPeriod - wPos;
+        } else {
+          state.weatherType = 'none';
+          state.weatherRemaining = 0;
+        }
+
+        // Update Golden Pigs (despawn after 60s, 4 running limbs)
+        for (let i = state.pigs.length - 1; i >= 0; i--) {
+          const pig = state.pigs[i];
+          pig.life -= dt;
+          if (pig.life <= 0) {
+            state.pigs.splice(i, 1);
+            continue;
+          }
+          pig.turnTimer -= dt;
+          if (pig.turnTimer <= 0) {
+            pig.turnTimer = randRange(0.7, 2.0);
+            pig.angle += randRange(-1.05, 1.05);
+          }
+          pig.stride += dt * 13;
+          pig.x += Math.cos(pig.angle) * 76 * dt;
+          pig.y += Math.sin(pig.angle) * 76 * dt;
+          if (pig.x < -HALF_ARENA + 110 || pig.x > HALF_ARENA - 110) pig.angle = Math.PI - pig.angle;
+          if (pig.y < -HALF_ARENA + 110 || pig.y > HALF_ARENA - 110) pig.angle = -pig.angle;
+          pig.x = clamp(pig.x, -HALF_ARENA + 90, HALF_ARENA - 90);
+          pig.y = clamp(pig.y, -HALF_ARENA + 90, HALF_ARENA - 90);
+        }
+
+        // Update Fire/Ice aura trails
+        for (let i = state.trails.length - 1; i >= 0; i--) {
+          state.trails[i].life -= dt;
+          if (state.trails[i].life <= 0) state.trails.splice(i, 1);
+        }
+
+        // Update Tornado
+        if (state.weatherType === 'tornado') {
+          const t = state.tornado;
+          t.angle += 2.2 * dt;
+          t.x = Math.cos(t.angle * 0.28) * (HALF_ARENA * 0.45);
+          t.y = Math.sin(t.angle * 0.35) * (HALF_ARENA * 0.45);
+        }
+
+        // Lightning target circles -> realistic branching strike -> instant kill on hit
+        if (state.weatherType === 'lightning') {
+          state.lightningStrikeTimer -= dt;
+          if (state.lightningStrikeTimer <= 0 && state.lightningTargets.length < 3) {
+            state.lightningStrikeTimer = randRange(1.3, 2.5);
+            const aliveSnakes = state.snakes.filter(function (s) { return s.alive; });
+            const player = getPlayerSnake();
+            const anchor = (player && player.alive && Math.random() < 0.35)
+              ? player
+              : (aliveSnakes[Math.floor(Math.random() * aliveSnakes.length)] || { x: 0, y: 0 });
+            state.lightningTargets.push({
+              x: clamp(anchor.x + randRange(-140, 140), -HALF_ARENA + 120, HALF_ARENA - 120),
+              y: clamp(anchor.y + randRange(-140, 140), -HALF_ARENA + 120, HALF_ARENA - 120),
+              radius: 96,
+              timer: 1.15,
+              maxTimer: 1.15
+            });
+          }
+        }
+
+        for (let i = state.lightningTargets.length - 1; i >= 0; i--) {
+          const lt = state.lightningTargets[i];
+          lt.timer -= dt;
+          if (lt.timer <= 0) {
+            const bolt = buildJaggedBolt(lt.x + randRange(-95, 95), lt.y - 540, lt.x, lt.y, 14);
+            state.lightningBolts.push(bolt);
+            state.impactRings.push({ x: lt.x, y: lt.y, r: 16, maxR: lt.radius * 1.45, life: 0.45 });
+            state.flashAlpha = 0.62;
+            playTone(95, 0.3, 'sawtooth', 0.08);
+
+            // Sparks on ground impact
+            for (let sp = 0; sp < 16; sp++) {
+              const a = randRange(0, Math.PI * 2);
+              const spd = randRange(90, 320);
+              state.particles.push({
+                x: lt.x, y: lt.y,
+                vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+                life: randRange(0.25, 0.6),
+                color: '#fef08a'
+              });
+            }
+
+            // Instant kill on single hit
+            for (let j = 0; j < state.snakes.length; j++) {
+              const s = state.snakes[j];
+              if (!s.alive) continue;
+              if (Math.hypot(s.x - lt.x, s.y - lt.y) <= lt.radius + getSnakeRadius(s) * 0.65) {
+                killSnake(s, 'โดนฟ้าผ่า (ตายทันที!)');
+              }
+            }
+            state.lightningTargets.splice(i, 1);
+          }
+        }
+
+        if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.1);
+        for (let i = state.lightningBolts.length - 1; i >= 0; i--) {
+          state.lightningBolts[i].life -= dt;
+          if (state.lightningBolts[i].life <= 0) state.lightningBolts.splice(i, 1);
+        }
+        for (let i = state.impactRings.length - 1; i >= 0; i--) {
+          const ir = state.impactRings[i];
+          ir.r = lerp(ir.r, ir.maxR, dt * 11);
+          ir.life -= dt;
+          if (ir.life <= 0) state.impactRings.splice(i, 1);
+        }
+
+        // Update Snakes
+        for (let i = 0; i < state.snakes.length; i++) {
+          const sn = state.snakes[i];
+          if (!sn.alive) continue;
+
+          sn.prevX = sn.x;
+          sn.prevY = sn.y;
+          for (let k = 0; k < sn.segments.length; k++) {
+            sn.prevSegments[k].x = sn.segments[k].x;
+            sn.prevSegments[k].y = sn.segments[k].y;
+          }
+
+          if (sn.pigBuffTimer > 0) sn.pigBuffTimer = Math.max(0, sn.pigBuffTimer - dt);
+          if (sn.slowTimer > 0) sn.slowTimer = Math.max(0, sn.slowTimer - dt);
+          if (sn.tongueTimer > 0) sn.tongueTimer = Math.max(0, sn.tongueTimer - dt);
+
+          if (!sn.isBot) {
+            let kx = 0, ky = 0;
+            if (input.keys['w'] || input.keys['arrowup']) ky -= 1;
+            if (input.keys['s'] || input.keys['arrowdown']) ky += 1;
+            if (input.keys['a'] || input.keys['arrowleft']) kx -= 1;
+            if (input.keys['d'] || input.keys['arrowright']) kx += 1;
+            if (kx !== 0 || ky !== 0) {
+              sn.targetAngle = Math.atan2(ky, kx);
+            } else if (input.steerAngle !== null) {
+              sn.targetAngle = input.steerAngle;
+            }
+
+            const wantsBoost = input.boostHeld;
+            if (wantsBoost && !sn.staminaDepleted && sn.stamina > 1) {
+              sn.boosting = true;
+              sn.stamina = Math.max(0, sn.stamina - 34 * dt);
+              if (sn.stamina <= 0.5) {
+                sn.staminaDepleted = true;
+                sn.boosting = false;
+              }
+            } else {
+              sn.boosting = false;
+              sn.stamina = Math.min(100, sn.stamina + 18 * dt);
+              if (sn.staminaDepleted && sn.stamina >= 14) {
+                sn.staminaDepleted = false;
+              }
+            }
+          } else {
+            sn.botThinkTimer -= dt;
+            if (sn.botThinkTimer <= 0) {
+              sn.botThinkTimer = randRange(0.25, 0.75);
+              if (Math.abs(sn.x) > HALF_ARENA - 340 || Math.abs(sn.y) > HALF_ARENA - 340) {
+                sn.botWanderAngle = Math.atan2(-sn.y, -sn.x);
+              } else {
+                sn.botWanderAngle += randRange(-0.9, 0.9);
+              }
+            }
+            sn.targetAngle = sn.botWanderAngle;
+            sn.boosting = false;
+          }
+
+          const turnRate = sn.slowTimer > 0 ? 3.2 : 5.4;
+          const diff = wrapAngleDiff(sn.targetAngle, sn.angle);
+          sn.angle += clamp(diff, -turnRate * dt, turnRate * dt);
+
+          let spd = 172;
+          if (sn.boosting) spd *= 1.68;
+          if (sn.pigBuffTimer > 0) spd *= 1.38;
+          if (sn.slowTimer > 0) spd *= 0.58;
+          sn.speed = spd;
+
+          sn.x += Math.cos(sn.angle) * sn.speed * dt;
+          sn.y += Math.sin(sn.angle) * sn.speed * dt;
+
+          if (Math.abs(sn.x) >= HALF_ARENA - 6 || Math.abs(sn.y) >= HALF_ARENA - 6) {
+            killSnake(sn, 'ชนขอบสนามแดง!');
+            continue;
+          }
+
+          if (state.weatherType === 'tornado') {
+            const dxT = state.tornado.x - sn.x;
+            const dyT = state.tornado.y - sn.y;
+            const dT = Math.hypot(dxT, dyT);
+            if (dT < state.tornado.radius && dT > 1) {
+              const pull = (1 - dT / state.tornado.radius) * 140 * dt;
+              sn.x += (dxT / dT) * pull;
+              sn.y += (dyT / dT) * pull;
+            }
+          }
+
+          const rad = getSnakeRadius(sn);
+          const spacing = Math.max(6.2, rad * 0.62);
+          sn.segments[0].x = sn.x;
+          sn.segments[0].y = sn.y;
+          for (let k = 1; k < sn.segments.length; k++) {
+            const prev = sn.segments[k - 1];
+            const cur = sn.segments[k];
+            const dx = prev.x - cur.x;
+            const dy = prev.y - cur.y;
+            const dist = Math.hypot(dx, dy) || 0.0001;
+            if (dist > spacing) {
+              cur.x = prev.x - (dx / dist) * spacing;
+              cur.y = prev.y - (dy / dist) * spacing;
+            }
+          }
+          while (sn.segments.length < sn.targetSegments) {
+            const tail = sn.segments[sn.segments.length - 1];
+            sn.segments.push({ x: tail.x, y: tail.y });
+            sn.prevSegments.push({ x: tail.x, y: tail.y });
+          }
+
+          const eatRange = rad + 14;
+          for (let f = state.fruits.length - 1; f >= 0; f--) {
+            const fr = state.fruits[f];
+            if (Math.hypot(sn.x - fr.x, sn.y - fr.y) <= eatRange + fr.radius * 0.6) {
+              sn.score += fr.score * GROWTH_SCALE;
+              sn.targetSegments = Math.min(260, 14 + Math.floor(sn.score * 0.35));
+              sn.tongueTimer = 0.34;
+              if (!sn.isBot) playTone(520 + (fr.isBig ? 180 : 0), 0.07, 'triangle', 0.03);
+              state.fruits.splice(f, 1);
+            }
+          }
+
+          // Eat Golden Pigs -> 50s buff (3x scale + speed)
+          for (let p = state.pigs.length - 1; p >= 0; p--) {
+            const pig = state.pigs[p];
+            if (Math.hypot(sn.x - pig.x, sn.y - pig.y) <= rad + pig.radius) {
+              sn.pigBuffTimer = 50;
+              sn.score += 65 * GROWTH_SCALE;
+              sn.tongueTimer = 0.55;
+              if (!sn.isBot) playTone(760, 0.24, 'sine', 0.06);
+              state.pigs.splice(p, 1);
+            }
+          }
+
+          for (let t = 0; t < state.trails.length; t++) {
+            const tr = state.trails[t];
+            if (Math.hypot(sn.x - tr.x, sn.y - tr.y) <= rad + tr.radius) {
+              sn.slowTimer = Math.max(sn.slowTimer, 1.0);
+            }
+          }
+        }
+
+        // Collisions: self (skip first 11 segments) + enemy body
+        for (let i = 0; i < state.snakes.length; i++) {
+          const a = state.snakes[i];
+          if (!a.alive) continue;
+          const radA = getSnakeRadius(a);
+
+          for (let k = 11; k < a.segments.length; k++) {
+            const seg = a.segments[k];
+            if (Math.hypot(a.x - seg.x, a.y - seg.y) < radA * 0.72) {
+              killSnake(a, 'ชนตัวตัวเอง!');
+              break;
+            }
+          }
+          if (!a.alive) continue;
+
+          for (let j = 0; j < state.snakes.length; j++) {
+            if (i === j) continue;
+            const b = state.snakes[j];
+            if (!b.alive) continue;
+            const radB = getSnakeRadius(b);
+            for (let k = 0; k < b.segments.length; k += 2) {
+              const seg = b.segments[k];
+              if (Math.hypot(a.x - seg.x, a.y - seg.y) < radA * 0.76 + radB * 0.65) {
+                killSnake(a, 'ชน ' + b.name + '!');
+                break;
+              }
+            }
+            if (!a.alive) break;
+          }
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+      }
+
+      // =========================================================================
+      // 7. INTERPOLATED 120 FPS RENDERER
+      // =========================================================================
+      function renderGame(alpha) {
+        const player = getPlayerSnake();
+        const px = player ? lerp(player.prevX, player.x, alpha) : state.camera.x;
+        const py = player ? lerp(player.prevY, player.y, alpha) : state.camera.y;
+
+        state.camera.x = lerp(state.camera.x, px, 0.18);
+        state.camera.y = lerp(state.camera.y, py, 0.18);
+
+        ctx.save();
+        ctx.fillStyle = '#071122';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.translate(viewW / 2 - state.camera.x, viewH / 2 - state.camera.y);
+
+        if (gridTile) {
+          ctx.fillStyle = gridTile;
+          ctx.fillRect(-HALF_ARENA, -HALF_ARENA, ARENA_SIZE, ARENA_SIZE);
+        }
+
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(-HALF_ARENA, -HALF_ARENA, ARENA_SIZE, ARENA_SIZE);
+
+        // Pre-spawn Golden Pig warning circles
+        for (let i = 0; i < state.pendingPigSpawns.length; i++) {
+          const pw = state.pendingPigSpawns[i];
+          if (!isVisible(pw.x, pw.y, 120)) continue;
+          const pulse = 0.55 + Math.sin(state.simTime * 10) * 0.35;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 191, 36, ' + pulse.toFixed(2) + ')';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(pw.x, pw.y, 44, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🐷 จะเกิดใน ' + pw.timer.toFixed(1) + 's', pw.x, pw.y - 52);
+          ctx.restore();
+        }
+
+        // Lightning target circles on ground before strike
+        for (let i = 0; i < state.lightningTargets.length; i++) {
+          const lt = state.lightningTargets[i];
+          if (!isVisible(lt.x, lt.y, lt.radius + 40)) continue;
+          const progress = 1 - lt.timer / lt.maxTimer;
+          const pulse = 0.55 + Math.sin(state.simTime * 18) * 0.35;
+          ctx.save();
+          ctx.fillStyle = 'rgba(250, 204, 21, ' + (0.14 + progress * 0.18).toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.arc(lt.x, lt.y, lt.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(254, 240, 138, ' + pulse.toFixed(2) + ')';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(lt.x, lt.y, lt.radius * (1 - progress * 0.45), 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(lt.x, lt.y, lt.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚡ ผ่า ' + lt.timer.toFixed(1) + 's', lt.x, lt.y);
+          ctx.restore();
+        }
+
+        // Fire & Ice glowing aura trails
+        for (let i = 0; i < state.trails.length; i++) {
+          const tr = state.trails[i];
+          if (!isVisible(tr.x, tr.y, 90)) continue;
+          const isFire = tr.kind === 'fire';
+          const grad = ctx.createRadialGradient(tr.x, tr.y, 2, tr.x, tr.y, tr.radius * 1.9);
+          if (isFire) {
+            grad.addColorStop(0, 'rgba(251, 146, 60, 0.72)');
+            grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
+            grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(tr.x, tr.y, tr.radius * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isFire ? '🔥' : '❄️', tr.x, tr.y);
+        }
+
+        // Fruits
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < state.fruits.length; i++) {
+          const fr = state.fruits[i];
+          if (!isVisible(fr.x, fr.y, 50)) continue;
+          if (fr.isBig) {
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+            ctx.beginPath();
+            ctx.arc(fr.x, fr.y, fr.radius * 1.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.font = (fr.isBig ? 28 : 16) + 'px sans-serif';
+          ctx.fillText(fr.emoji, fr.x, fr.y);
+        }
+
+        // Golden Pigs (glowing aura, 4 running limbs/arms, curly tail, snout, ears, eyes)
+        for (let i = 0; i < state.pigs.length; i++) {
+          const pig = state.pigs[i];
+          if (!isVisible(pig.x, pig.y, 110)) continue;
+          const swing = Math.sin(pig.stride) * 7;
+
+          ctx.save();
+          ctx.translate(pig.x, pig.y);
+          const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 62);
+          aura.addColorStop(0, 'rgba(251, 191, 36, 0.65)');
+          aura.addColorStop(0.6, 'rgba(245, 158, 11, 0.24)');
+          aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, 62, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.rotate(pig.angle);
+          // 4 running legs/arms
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(-16 + swing, -23, 10, 9);
+          ctx.fillRect(8 - swing, -23, 10, 9);
+          ctx.fillRect(-16 - swing, 14, 10, 9);
+          ctx.fillRect(8 + swing, 14, 10, 9);
+
+          // Curly tail
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(-28, 0, 5.5, 0, Math.PI * 1.65);
+          ctx.stroke();
+
+          // Body
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 26, 19, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ears
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(12, -15, 7, 0, Math.PI * 2);
+          ctx.arc(12, 15, 7, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Eyes
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(18, -7, 3, 0, Math.PI * 2);
+          ctx.arc(18, 7, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Snout
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.ellipse(25, 0, 6.5, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#92400e';
+          ctx.beginPath();
+          ctx.arc(27, -3, 1.8, 0, Math.PI * 2);
+          ctx.arc(27, 3, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText('🐷 ' + Math.ceil(pig.life) + 's', pig.x, pig.y - 38);
+        }
+
+        // Snakes
+        for (let i = 0; i < state.snakes.length; i++) {
+          const sn = state.snakes[i];
+          if (!sn.alive) continue;
+          const sk = SKINS[sn.skinId] || SKINS[0];
+          const rad = getSnakeRadius(sn);
+
+          if (sk.aura && settings.quality !== 'low') {
+            ctx.fillStyle = sk.aura + '24';
+            for (let k = 0; k < sn.segments.length; k += 2) {
+              const s = lerpSeg(sn, k, alpha);
+              if (!isVisible(s.x, s.y, rad * 2.4)) continue;
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, rad * 1.55, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          for (let k = sn.segments.length - 1; k >= 0; k--) {
+            const s = lerpSeg(sn, k, alpha);
+            if (!isVisible(s.x, s.y, rad * 2)) continue;
+            const taper = k > sn.segments.length - 5 ? 0.72 : 1;
+            ctx.fillStyle = (k % 2 === 0) ? sk.body : sk.belly;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, rad * taper, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const hx = lerp(sn.prevX, sn.x, alpha);
+          const hy = lerp(sn.prevY, sn.y, alpha);
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.rotate(sn.angle);
+
+          if (sn.tongueTimer > 0) {
+            const ext = rad + 12 + Math.sin(state.simTime * 45) * 4;
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(rad * 0.7, 0);
+            ctx.lineTo(ext, 0);
+            ctx.lineTo(ext + 6, -5);
+            ctx.moveTo(ext, 0);
+            ctx.lineTo(ext + 6, 5);
+            ctx.stroke();
+          }
+
+          if (sk.horn) {
+            ctx.fillStyle = sk.horn;
+            ctx.beginPath();
+            ctx.moveTo(2, -rad * 0.65);
+            ctx.lineTo(-10, -rad * 1.45);
+            ctx.lineTo(9, -rad * 0.35);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(2, rad * 0.65);
+            ctx.lineTo(-10, rad * 1.45);
+            ctx.lineTo(9, rad * 0.35);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = sk.body;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rad * 1.24, rad * 1.02, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(rad * 0.45, -rad * 0.45, rad * 0.28, 0, Math.PI * 2);
+          ctx.arc(rad * 0.45, rad * 0.45, rad * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(rad * 0.56, -rad * 0.45, rad * 0.14, 0, Math.PI * 2);
+          ctx.arc(rad * 0.56, rad * 0.45, rad * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = sn.id === 'player' ? '#6ee7b7' : '#e2e8f0';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(sn.name, hx, hy - rad - 12);
+        }
+
+        // 3D-styled Tornado
+        if (state.weatherType === 'tornado') {
+          const t = state.tornado;
+          ctx.save();
+          ctx.translate(t.x, t.y);
+          for (let ring = 0; ring < 7; ring++) {
+            const r = 24 + ring * 24;
+            ctx.strokeStyle = 'rgba(148, 163, 184, ' + (0.55 - ring * 0.06) + ')';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(0, -ring * 8, r, r * 0.34, t.angle * 0.5 + ring * 0.3, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Shockwave rings on lightning impact
+        for (let i = 0; i < state.impactRings.length; i++) {
+          const ir = state.impactRings[i];
+          ctx.strokeStyle = 'rgba(254, 240, 138, ' + clamp(ir.life * 2.2, 0, 1) + ')';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(ir.x, ir.y, ir.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Realistic branching jagged lightning bolts
+        for (let i = 0; i < state.lightningBolts.length; i++) {
+          const b = state.lightningBolts[i];
+          const alphaBolt = clamp(b.life / b.maxLife, 0, 1);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(254, 249, 195, ' + alphaBolt.toFixed(2) + ')';
+          for (let s = 0; s < b.segs.length; s++) {
+            const seg = b.segs[s];
+            ctx.lineWidth = seg.width;
+            ctx.beginPath();
+            ctx.moveTo(seg.x1, seg.y1);
+            ctx.lineTo(seg.x2, seg.y2);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(125, 211, 252, ' + (alphaBolt * 0.85).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          for (let br = 0; br < b.branches.length; br++) {
+            const branch = b.branches[br];
+            ctx.beginPath();
+            ctx.moveTo(branch.x1, branch.y1);
+            ctx.lineTo(branch.x2, branch.y2);
+            ctx.stroke();
+          }
+          // Ground impact glow
+          const glow = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, 110);
+          glow.addColorStop(0, 'rgba(254, 249, 195, ' + (alphaBolt * 0.85).toFixed(2) + ')');
+          glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 110, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Particles
+        for (let i = 0; i < state.particles.length; i++) {
+          const pt = state.particles[i];
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = clamp(pt.life, 0, 1);
+          ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        if (state.flashAlpha > 0.01) {
+          ctx.fillStyle = 'rgba(254, 249, 195, ' + state.flashAlpha.toFixed(3) + ')';
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+      }
+
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function lerpSeg(sn, idx, alpha) {
+        const cur = sn.segments[idx];
+        const prev = sn.prevSegments[idx] || cur;
+        return { x: lerp(prev.x, cur.x, alpha), y: lerp(prev.y, cur.y, alpha) };
+      }
+      function isVisible(x, y, pad) {
+        return Math.abs(x - state.camera.x) <= viewW * 0.5 + pad &&
+               Math.abs(y - state.camera.y) <= viewH * 0.5 + pad;
+      }
+
+      // =========================================================================
+      // 8. HUD, LEFT LEADERBOARD & TOP-RIGHT MINIMAP
+      // =========================================================================
+      const lbListEl = document.getElementById('leaderboardList');
+      const pigWarnBanner = document.getElementById('pigWarnBanner');
+      const weatherBanner = document.getElementById('weatherBanner');
+      const statusBar = document.getElementById('statusBar');
+
+      function updateHud(rawDt, fpsSmooth) {
+        const player = getPlayerSnake();
+        const aliveSnakes = state.snakes.filter(function (s) { return s.alive; });
+        aliveSnakes.sort(function (a, b) { return b.score - a.score; });
+
+        const top1 = aliveSnakes[0];
+        document.getElementById('hudTop1').textContent = top1 ? (top1.name + ' (' + Math.floor(top1.score) + ')') : '- (0)';
+        document.getElementById('hudFpsLive').textContent = 'FPS: ' + fpsSmooth;
+        document.getElementById('hudRoom').textContent = 'ห้อง: ' + settings.roomCode;
+
+        const now = performance.now();
+        peerPresence.forEach(function (v, k) {
+          if (now - v.ts > 8000) peerPresence.delete(k);
+        });
+        const onlineCount = Math.min(MAX_ROOM_SLOTS, aliveSnakes.length + peerPresence.size);
+        document.getElementById('hudAlive').textContent = String(onlineCount);
+
+        if (roomChannel && now - lastBroadcastAt > 1500) {
+          lastBroadcastAt = now;
+          try {
+            roomChannel.postMessage({
+              id: 'tab_' + settings.name,
+              name: settings.name,
+              score: player ? Math.floor(player.score) : 0
+            });
+          } catch (_e) {}
+        }
+
+        if (player) {
+          const stamPct = Math.round(player.stamina);
+          document.getElementById('hudScore').textContent = String(Math.floor(player.score));
+          document.getElementById('hudLen').textContent = String(player.segments.length);
+          document.getElementById('hudStamina').textContent = stamPct + '%';
+          document.getElementById('boostSub').textContent = player.staminaDepleted ? 'หมด!' : (stamPct + '%');
+          document.getElementById('boostMeterFill').style.width = stamPct + '%';
+          boostBtn.classList.toggle('active', player.boosting);
+          boostBtn.classList.toggle('depleted', player.staminaDepleted);
+
+          const chips = [];
+          if (player.pigBuffTimer > 0) chips.push('<span class="status-chip" style="color:#fde047;">🐷 บัฟหมูทอง 3x ' + player.pigBuffTimer.toFixed(1) + 's</span>');
+          if (player.slowTimer > 0) chips.push('<span class="status-chip" style="color:#7dd3fc;">❄️/🔥 Slow ' + player.slowTimer.toFixed(1) + 's</span>');
+          statusBar.innerHTML = chips.join('');
+        }
+
+        // Golden Pig pre-spawn warning banner
+        const pigCyclePos = state.pigCycleTimer % PIG_CYCLE_PERIOD;
+        const pigEta = PIG_CYCLE_PERIOD - pigCyclePos;
+        if (state.pendingPigSpawns.length > 0) {
+          pigWarnBanner.textContent = '🐷 หมูทองกำลังลงแมพใน ' + state.pendingPigSpawns[0].timer.toFixed(1) + 's!';
+          pigWarnBanner.classList.add('show');
+        } else if (pigEta <= PIG_WARN_LEAD) {
+          pigWarnBanner.textContent = '🐷 เตือน: หมูทอง ~2 ตัวจะเกิดใน ' + Math.ceil(pigEta) + 's';
+          pigWarnBanner.classList.add('show');
+        } else {
+          pigWarnBanner.classList.remove('show');
+        }
+
+        // Weather warning & active banners
+        const fullWeatherPeriod = LIGHTNING_CYCLE_PERIOD + LIGHTNING_DURATION + 60;
+        const wPos = state.weatherCycleTimer % fullWeatherPeriod;
+        const lightningEta = LIGHTNING_CYCLE_PERIOD - wPos;
+        if (state.weatherType === 'lightning') {
+          weatherBanner.textContent = '⚡ ฟ้าผ่า! โดนทีเดียวตาย (' + Math.ceil(state.weatherRemaining) + 's)';
+          weatherBanner.classList.add('show');
+        } else if (state.weatherType === 'tornado') {
+          weatherBanner.textContent = '🌪️ พายุทอร์นาโด 3D (' + Math.ceil(state.weatherRemaining) + 's)';
+          weatherBanner.classList.add('show');
+        } else if (lightningEta > 0 && lightningEta <= LIGHTNING_WARN_LEAD) {
+          weatherBanner.textContent = '⚡ เตือน: ฟ้าผ่าจะเริ่มใน ' + Math.ceil(lightningEta) + 's';
+          weatherBanner.classList.add('show');
+        } else {
+          weatherBanner.classList.remove('show');
+        }
+
+        if (now - state.lastLeaderboardDraw > 250) {
+          state.lastLeaderboardDraw = now;
+          const medals = ['👑', '🥈', '🥉'];
+          let myRank = '-';
+          const rows = [];
+          for (let i = 0; i < Math.min(10, aliveSnakes.length); i++) {
+            const s = aliveSnakes[i];
+            const isMe = s.id === 'player';
+            if (isMe) myRank = '#' + (i + 1);
+            rows.push(
+              '<div class="lb-row' + (isMe ? ' me' : '') + '">' +
+              '<span>' + (medals[i] || ('#' + (i + 1))) + '</span>' +
+              '<span class="lb-name">' + escapeHtml(s.name) + '</span>' +
+              '<span class="lb-val">' + Math.floor(s.score) + '</span>' +
+              '</div>'
+            );
+          }
+          if (myRank === '-' && player && player.alive) {
+            const idx = aliveSnakes.indexOf(player);
+            if (idx >= 0) myRank = '#' + (idx + 1);
+          }
+          document.getElementById('lbMyRank').textContent = myRank;
+          lbListEl.innerHTML = rows.join('');
+        }
+
+        if (now - state.lastMinimapDraw > 120) {
+          state.lastMinimapDraw = now;
+          drawMinimap(player);
+        }
+        void rawDt;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+
+      function drawMinimap(player) {
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        mmCtx.fillStyle = '#050d1a';
+        mmCtx.fillRect(0, 0, w, h);
+
+        mmCtx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        mmCtx.lineWidth = 3;
+        mmCtx.strokeRect(2, 2, w - 4, h - 4);
+
+        const toMm = function (v) { return ((v + HALF_ARENA) / ARENA_SIZE) * w; };
+
+        // Fire/Ice trails
+        for (let i = 0; i < state.trails.length; i += 2) {
+          const tr = state.trails[i];
+          mmCtx.fillStyle = tr.kind === 'fire' ? '#fb923c' : '#38bdf8';
+          mmCtx.fillRect(toMm(tr.x) - 1.5, toMm(tr.y) - 1.5, 3, 3);
+        }
+
+        // Pending Golden Pig markers
+        for (let i = 0; i < state.pendingPigSpawns.length; i++) {
+          const pw = state.pendingPigSpawns[i];
+          mmCtx.strokeStyle = '#fde047';
+          mmCtx.lineWidth = 2;
+          mmCtx.beginPath();
+          mmCtx.arc(toMm(pw.x), toMm(pw.y), 7 + Math.sin(state.simTime * 12) * 2, 0, Math.PI * 2);
+          mmCtx.stroke();
+        }
+
+        // Active Golden Pigs with pulsing golden rings
+        for (let i = 0; i < state.pigs.length; i++) {
+          const p = state.pigs[i];
+          const px = toMm(p.x);
+          const py = toMm(p.y);
+          mmCtx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+          mmCtx.lineWidth = 2;
+          mmCtx.beginPath();
+          mmCtx.arc(px, py, 8 + Math.sin(state.simTime * 8) * 2.5, 0, Math.PI * 2);
+          mmCtx.stroke();
+          mmCtx.fillStyle = '#fbbf24';
+          mmCtx.beginPath();
+          mmCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+          mmCtx.fill();
+        }
+
+        // Lightning target rings on minimap
+        for (let i = 0; i < state.lightningTargets.length; i++) {
+          const lt = state.lightningTargets[i];
+          const lx = toMm(lt.x);
+          const ly = toMm(lt.y);
+          mmCtx.strokeStyle = '#fef08a';
+          mmCtx.lineWidth = 2.5;
+          mmCtx.beginPath();
+          mmCtx.arc(lx, ly, 9 + Math.sin(state.simTime * 16) * 2.5, 0, Math.PI * 2);
+          mmCtx.stroke();
+          mmCtx.fillStyle = '#ef4444';
+          mmCtx.beginPath();
+          mmCtx.arc(lx, ly, 3, 0, Math.PI * 2);
+          mmCtx.fill();
+        }
+
+        // Tornado
+        if (state.weatherType === 'tornado') {
+          mmCtx.strokeStyle = '#e2e8f0';
+          mmCtx.lineWidth = 2;
+          mmCtx.beginPath();
+          mmCtx.arc(toMm(state.tornado.x), toMm(state.tornado.y), 11, 0, Math.PI * 2);
+          mmCtx.stroke();
+        }
+
+        // Snakes
+        for (let i = 0; i < state.snakes.length; i++) {
+          const s = state.snakes[i];
+          if (!s.alive) continue;
+          mmCtx.fillStyle = s.id === 'player' ? '#4ade80' : 'rgba(248, 250, 252, 0.55)';
+          mmCtx.beginPath();
+          mmCtx.arc(toMm(s.x), toMm(s.y), s.id === 'player' ? 4.5 : 2, 0, Math.PI * 2);
+          mmCtx.fill();
+        }
+
+        if (player && state.weatherType !== 'none') {
+          mmCtx.fillStyle = '#fef08a';
+          mmCtx.font = 'bold 18px sans-serif';
+          mmCtx.fillText(state.weatherType === 'lightning' ? '⚡' : '🌪️', w - 28, 24);
+        }
+      }
+
+      // =========================================================================
+      // 9. UP TO 120 FPS SCHEDULER
+      // =========================================================================
+      let accum = 0;
+      let lastFrameTime = performance.now();
+      let fpsCounter = 0;
+      let fpsWindowStart = performance.now();
+      let fpsSmooth = 120;
+
+      function loop(now) {
+        try {
+          const rawDt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
+          lastFrameTime = now;
+
+          accum += rawDt;
+          let steps = 0;
+          while (accum >= FIXED_DT && steps < 4) {
+            stepSimulation(FIXED_DT);
+            accum -= FIXED_DT;
+            steps++;
+          }
+
+          const alpha = clamp(accum / FIXED_DT, 0, 1);
+          renderGame(alpha);
+
+          fpsCounter++;
+          if (now - fpsWindowStart >= 500) {
+            fpsSmooth = Math.min(120, Math.round((fpsCounter * 1000) / (now - fpsWindowStart)));
+            fpsCounter = 0;
+            fpsWindowStart = now;
+          }
+
+          updateHud(rawDt, fpsSmooth);
+        } catch (err) {
+          showRecovery('โหมดสำรอง: ' + (err && err.message ? err.message : 'loop error'));
+        }
+        window.requestAnimationFrame(loop);
+      }
+
+      // =========================================================================
+      // 10. UI WIRING
+      // =========================================================================
+      const nameInput = document.getElementById('nameInput');
+      const roomInput = document.getElementById('roomInput');
+      const lobbyOverlay = document.getElementById('lobbyOverlay');
+      const hudLayer = document.getElementById('hudLayer');
+      const skinModal = document.getElementById('skinModal');
+      const deathToast = document.getElementById('deathToast');
+
+      nameInput.value = settings.name;
+      roomInput.value = settings.roomCode;
+
+      function syncSettingsUi() {
+        document.getElementById('selectedSkinLabel').textContent = settings.skinId + ': ' + SKINS[settings.skinId].name;
+        document.querySelectorAll('[data-qual]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-qual') === settings.quality);
+        });
+        document.getElementById('hudQualBtn').textContent = 'ภาพ: ' + settings.quality.slice(0, 3).toUpperCase();
+      }
+
+      function setQuality(q) {
+        if (['low', 'medium', 'high'].indexOf(q) < 0) return;
+        settings.quality = q;
+        safeSetItem('slither_quality', q);
+        resizeCanvas();
+        syncSettingsUi();
+      }
+
+      function buildSkinGrid() {
+        const grid = document.getElementById('skinGrid');
+        grid.innerHTML = '';
+        SKINS.forEach(function (sk) {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'skin-card' + (sk.id === settings.skinId ? ' selected' : '');
+
+          const prev = document.createElement('canvas');
+          prev.width = 220;
+          prev.height = 96;
+          prev.className = 'skin-preview';
+          const pg = prev.getContext('2d');
+          if (sk.aura) {
+            pg.fillStyle = sk.aura + '33';
+            pg.beginPath();
+            pg.arc(110, 48, 38, 0, Math.PI * 2);
+            pg.fill();
+          }
+          for (let i = 4; i >= 1; i--) {
+            pg.fillStyle = (i % 2 === 0) ? sk.body : sk.belly;
+            pg.beginPath();
+            pg.arc(110 - i * 16, 48 + Math.sin(i * 0.9) * 6, 13, 0, Math.PI * 2);
+            pg.fill();
+          }
+          if (sk.horn) {
+            pg.fillStyle = sk.horn;
+            pg.beginPath();
+            pg.moveTo(118, 34); pg.lineTo(104, 18); pg.lineTo(128, 32); pg.fill();
+            pg.beginPath();
+            pg.moveTo(118, 62); pg.lineTo(104, 78); pg.lineTo(128, 64); pg.fill();
+          }
+          pg.fillStyle = sk.body;
+          pg.beginPath();
+          pg.ellipse(122, 48, 17, 14, 0, 0, Math.PI * 2);
+          pg.fill();
+          pg.fillStyle = '#fff';
+          pg.beginPath();
+          pg.arc(129, 42, 4, 0, Math.PI * 2);
+          pg.arc(129, 54, 4, 0, Math.PI * 2);
+          pg.fill();
+          pg.fillStyle = '#0f172a';
+          pg.beginPath();
+          pg.arc(131, 42, 2, 0, Math.PI * 2);
+          pg.arc(131, 54, 2, 0, Math.PI * 2);
+          pg.fill();
+
+          const title = document.createElement('div');
+          title.style.fontWeight = '900';
+          title.style.fontSize = '13px';
+          title.style.color = '#f8fafc';
+          title.textContent = sk.id + '. ' + sk.name;
+
+          const desc = document.createElement('div');
+          desc.style.fontSize = '11px';
+          desc.style.color = '#94a3b8';
+          desc.style.marginTop = '2px';
+          desc.textContent = sk.desc;
+
+          card.appendChild(prev);
+          card.appendChild(title);
+          card.appendChild(desc);
+
+          card.addEventListener('click', function () {
+            settings.skinId = sk.id;
+            safeSetItem('slither_skin', String(sk.id));
+            const p = getPlayerSnake();
+            if (p && p.alive) p.skinId = sk.id;
+            syncSettingsUi();
+            buildSkinGrid();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll('[data-qual]').forEach(function (btn) {
+        btn.addEventListener('click', function () { setQuality(btn.getAttribute('data-qual')); });
+      });
+
+      document.getElementById('hudQualBtn').addEventListener('click', function () {
+        const next = settings.quality === 'low' ? 'medium' : (settings.quality === 'medium' ? 'high' : 'low');
+        setQuality(next);
+      });
+
+      document.getElementById('openSkinBtn').addEventListener('click', function () {
+        buildSkinGrid();
+        skinModal.classList.add('open');
+      });
+      document.getElementById('closeSkinBtn').addEventListener('click', function () {
+        skinModal.classList.remove('open');
+      });
+
+      document.getElementById('copyRoomLinkBtn').addEventListener('click', function () {
+        const code = writeRoomToHash(roomInput.value);
+        roomInput.value = code;
+        settings.roomCode = code;
+        initRoomChannel(code);
+        const shareUrl = window.location.origin + window.location.pathname + '#room=' + code;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = shareUrl;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showRecovery('คัดลอกลิงก์ถาวรแล้ว: ' + shareUrl);
+        } catch (_e) {
+          showRecovery('ลิงก์ห้องถาวร: ' + shareUrl);
+        }
+      });
+
+      function enterGame() {
+        const cleanName = (nameInput.value || '').trim().slice(0, 16) || ('ผู้เล่น' + Math.floor(10 + Math.random() * 89));
+        settings.name = cleanName;
+        safeSetItem('slither_name', cleanName);
+        settings.roomCode = writeRoomToHash(roomInput.value);
+        roomInput.value = settings.roomCode;
+        initRoomChannel(settings.roomCode);
+
+        deathToast.classList.remove('show');
+        lobbyOverlay.classList.add('hidden');
+        hudLayer.classList.add('active');
+        state.running = true;
+
+        resetWorld();
+        syncSettingsUi();
+      }
+
+      document.getElementById('playBtn').addEventListener('click', enterGame);
+      document.getElementById('respawnBtn').addEventListener('click', enterGame);
+      document.getElementById('backLobbyBtn').addEventListener('click', function () {
+        deathToast.classList.remove('show');
+        hudLayer.classList.remove('active');
+        lobbyOverlay.classList.remove('hidden');
+        state.running = false;
+      });
+      document.getElementById('hudLobbyBtn').addEventListener('click', function () {
+        hudLayer.classList.remove('active');
+        lobbyOverlay.classList.remove('hidden');
+        state.running = false;
+      });
+
+      syncSettingsUi();
+      resetWorld();
+      window.requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
